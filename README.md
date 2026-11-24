@@ -15,6 +15,7 @@
 **The Enterprise-Grade Secrets Manager for Modern Development Teams**
 
 [![GitHub Release](https://img.shields.io/github/v/release/Rcmade/ray?style=flat-square&color=00c7b7)](https://github.com/Rcmade/ray/releases)
+[![Microsoft Store](https://img.shields.io/badge/Microsoft_Store-Live-0078D4?style=flat-square&logo=microsoft)](https://apps.microsoft.com/detail/9NCKXK3D1GRG)
 [![NPM Version](https://img.shields.io/npm/v/@rcmade/ray?style=flat-square&color=cb3837)](https://www.npmjs.com/package/@rcmade/ray)
 [![License: Proprietary](https://img.shields.io/badge/License-Proprietary-red.svg?style=flat-square)](LICENSE)
 [![Platforms](https://img.shields.io/badge/Platform-Linux%20%7C%20macOS%20%7C%20Windows-blueviolet?style=flat-square)](#platform-support)
@@ -43,7 +44,21 @@ _Also accessible via your branded console:_
 curl -fsSL https://secrets.rcmade.io/install.sh | bash
 ```
 
-### Windows (PowerShell)
+### Windows (WinGet / Microsoft Store — Recommended for Windows 10 & 11)
+
+Officially certified and digitally signed by Microsoft. Natively bypasses Windows 11 Smart App Control (SAC) and Windows Defender SmartScreen:
+
+```powershell
+# Store ID (Deterministic):
+winget install 9NCKXK3D1GRG
+
+# Or by name:
+winget install "Ray Secrets CLI"
+```
+
+### Windows Server & Headless Automation (PowerShell)
+
+Standalone binary installer with zero store dependencies, ideal for Windows Server, VMs, and CI runners:
 
 ```powershell
 iwr https://raw.githubusercontent.com/Rcmade/ray/main/install.ps1 -useb | iex
@@ -144,4 +159,3 @@ Ray CLI is engineered with security and developer hygiene as first-class constra
 ## 📄 License
 
 Ray CLI is distributed under a [Proprietary License](LICENSE). Copyright © 2026 Rcmade. All rights reserved.
-

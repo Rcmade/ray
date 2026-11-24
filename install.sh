@@ -139,17 +139,9 @@ report_download_failure() {
 # 6. Download Archive
 echo "${CYAN}→ Downloading Ray CLI (${ARCHIVE_NAME})...${RESET}"
 if command -v curl >/dev/null 2>&1; then
-  if [ -t 1 ] && [ -t 2 ]; then
-    curl -# -fL "$DOWNLOAD_URL" -o "$ARCHIVE_FILE" || report_download_failure
-  else
-    curl -fsSL "$DOWNLOAD_URL" -o "$ARCHIVE_FILE" || report_download_failure
-  fi
+  curl -fsSL --retry 3 --retry-delay 2 --connect-timeout 15 "$DOWNLOAD_URL" -o "$ARCHIVE_FILE" || report_download_failure
 elif command -v wget >/dev/null 2>&1; then
-  if [ -t 1 ] && [ -t 2 ]; then
-    wget --show-progress -qO "$ARCHIVE_FILE" "$DOWNLOAD_URL" || report_download_failure
-  else
-    wget -qO "$ARCHIVE_FILE" "$DOWNLOAD_URL" || report_download_failure
-  fi
+  wget -q --tries=3 --timeout=15 -O "$ARCHIVE_FILE" "$DOWNLOAD_URL" || report_download_failure
 else
   echo "${RED}Error: Neither curl nor wget was found in PATH.${RESET}" >&2
   echo "Alternative: Install globally via NPM: npm install -g @rcmade/ray" >&2
@@ -181,6 +173,7 @@ echo "${GREEN}✓ Binary extracted${RESET}"
 # 8. Install to Target Directory
 echo "${CYAN}→ Installing to ${INSTALL_DIR}...${RESET}"
 mkdir -p "$INSTALL_DIR"
+rm -f "${INSTALL_DIR}/ray"
 cp -f "$EXTRACTED_BIN" "${INSTALL_DIR}/ray"
 chmod 755 "${INSTALL_DIR}/ray"
 
@@ -263,6 +256,8 @@ echo "Get started with:"
 if [ "$PATH_CONFIGURED" -eq 0 ] && [ -n "$PROFILE_FILE" ]; then
   echo "  ${BOLD}source ${PROFILE_FILE}${RESET}"
 fi
-echo "  ${CYAN}${BOLD}ray login${RESET}"
-echo "  ${CYAN}${BOLD}ray --help${RESET}"
+echo "  ${CYAN}${BOLD}ray${RESET}            - Run in fully interactive mode"
+echo "  ${CYAN}${BOLD}ray completion${RESET} - Run to enable autocompletion"
+echo "  ${CYAN}${BOLD}ray login${RESET}      - Authenticate with Ray Secrets"
+echo "  ${CYAN}${BOLD}ray --help${RESET}     - View all available commands"
 echo ""

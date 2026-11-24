@@ -4,6 +4,12 @@
 # Safe for: irm https://secrets.rcmade.io/install.ps1 | iex
 # Requires: Windows PowerShell 5.1+ or PowerShell 7+ (64-bit)
 # ===============================================================================
+[CmdletBinding()]
+param(
+    [ValidateSet('direct', 'winget', '')]
+    [string]$Method = ''
+)
+
 $ErrorActionPreference = 'Stop'
 
 $DocsUrl = 'https://secrets.rcmade.io'
@@ -46,6 +52,9 @@ function Write-RayBanner {
     Write-Host ''
     Write-Host '    Ray CLI Windows Installer' -ForegroundColor Cyan
     Write-Host "    $DIVIDER" -ForegroundColor DarkCyan
+    Write-Host '    Hint: On Windows 10/11, you can also install via WinGet:' -ForegroundColor DarkGray
+    Write-Host '          winget install 9NCKXK3D1GRG' -ForegroundColor DarkCyan
+    Write-Host '          (or: winget install "Ray Secrets CLI")' -ForegroundColor DarkGray
     Write-Host ''
 }
 
@@ -176,6 +185,44 @@ try {
     } catch {}
 
     Write-RayBanner
+
+    # Optional explicit WinGet execution (-Method winget or $env:RAY_INSTALL_METHOD='winget')
+    $effectiveMethod = if ($Method) { $Method } elseif ($env:RAY_INSTALL_METHOD) { $env:RAY_INSTALL_METHOD } else { 'direct' }
+    if ($effectiveMethod -eq 'winget') {
+        $wingetCmd = Get-Command 'winget.exe' -ErrorAction SilentlyContinue
+        if ($wingetCmd) {
+            Write-RayStep 'Installing Ray Secrets CLI via WinGet (Microsoft Store)...'
+            & winget.exe install --id 9NCKXK3D1GRG --exact --source msstore --accept-package-agreements --accept-source-agreements
+            $wingetExit = $LASTEXITCODE
+            $alreadyInstalled = $false
+            if ($wingetExit -eq -1978335189 -or $wingetExit -eq -1978335135) {
+                try {
+                    $alreadyInstalled = $null -ne (Get-AppxPackage -Name 'Rcmade.RaySecretsCLI' -ErrorAction SilentlyContinue)
+                } catch {
+                    $alreadyInstalled = $null -ne (Get-Command 'ray.exe' -ErrorAction SilentlyContinue)
+                }
+            }
+            if ($wingetExit -eq 0 -or $alreadyInstalled) {
+                if ($alreadyInstalled -and $wingetExit -ne 0) {
+                    Write-RayOk 'Ray Secrets CLI is already installed and up to date via WinGet.'
+                } else {
+                    Write-RayOk 'Ray Secrets CLI installed successfully via WinGet.'
+                }
+                Write-Host ''
+                Write-Host 'Get started in a new terminal:' -ForegroundColor White
+                Write-Host '  ray' -ForegroundColor Cyan -NoNewline; Write-Host '            - Run in fully interactive mode' -ForegroundColor Gray
+                Write-Host '  ray completion' -ForegroundColor Cyan -NoNewline; Write-Host ' - Run to enable autocompletion' -ForegroundColor Gray
+                Write-Host '  ray login' -ForegroundColor Cyan -NoNewline; Write-Host '      - Authenticate with Ray Secrets' -ForegroundColor Gray
+                Write-Host '  ray --help' -ForegroundColor Cyan -NoNewline; Write-Host '     - View all available commands' -ForegroundColor Gray
+                Write-Host ''
+                return
+            } else {
+                Write-RayWarn "WinGet exited with code $wingetExit. Falling back to direct binary installation..."
+            }
+        } else {
+            Write-RayWarn 'WinGet is not available on this system (common on Windows Server). Falling back to direct binary installation...'
+        }
+    }
 
     # 0) PowerShell baseline
     if (-not $PSVersionTable -or $PSVersionTable.PSVersion.Major -lt 5) {
@@ -498,16 +545,24 @@ try {
             $isPolicyBlock = Test-RayPolicyBlockMessage $smokeError
 
             if ($isPolicyBlock) {
-                Write-RayFail 'Windows security policy blocked Ray'
+                Write-RayFail 'Windows security policy blocked Ray execution'
                 if ($smokeError) { Write-RayHint "Details: $smokeError" }
                 Write-Host ''
-                if (-not $isAdmin) {
-                    Write-RayWarn 'Diagnosis: policy blocked execution from the user profile (.ray\bin).'
-                    Show-AdminReinstallHelp
+
+                $wingetCmd = Get-Command 'winget.exe' -ErrorAction SilentlyContinue
+                if ($wingetCmd) {
+                    Write-Host 'Recommended Fix for Windows 10/11 (Smart App Control / Policy Block):' -ForegroundColor White
+                    Write-Host '  Install the official Microsoft-certified package via WinGet (bypasses Smart App Control):' -ForegroundColor Gray
+                    Write-Host '    winget install 9NCKXK3D1GRG' -ForegroundColor Cyan
+                    Write-Host '    # or by name: winget install "Ray Secrets CLI"' -ForegroundColor DarkGray
+                    Write-Host ''
                 } else {
-                    Write-RayWarn 'Diagnosis: policy blocked Ray even under Program Files.'
-                    Write-Host 'Ask your IT admin to allowlist Ray CLI (ray.exe), then re-run:' -ForegroundColor White
-                    Write-Host "  $InstallCmd" -ForegroundColor Cyan
+                    Write-Host 'Remediation for Windows Server / Enterprise environments:' -ForegroundColor White
+                    Write-Host '  1. Run PowerShell as Administrator to install under Program Files (allowed by most policies):' -ForegroundColor Gray
+                    Write-Host "       $InstallCmd" -ForegroundColor Cyan
+                    Write-Host '  2. Or ask your IT administrator to allowlist ray.exe in AppLocker / WDAC.' -ForegroundColor Gray
+                    Write-Host '  3. Or install via Node.js package manager: npm install -g @rcmade/ray' -ForegroundColor Gray
+                    Write-Host ''
                 }
             } else {
                 Write-RayFail 'Installation verification failed'
@@ -522,8 +577,10 @@ try {
         Write-Host "$SYM_CHECK Ray CLI successfully installed!" -ForegroundColor Green
         Write-Host ''
         Write-Host 'Get started:' -ForegroundColor White
-        Write-Host '  ray login' -ForegroundColor Cyan
-        Write-Host '  ray --help' -ForegroundColor Cyan
+        Write-Host '  ray' -ForegroundColor Cyan -NoNewline; Write-Host '            - Run in fully interactive mode' -ForegroundColor Gray
+        Write-Host '  ray completion' -ForegroundColor Cyan -NoNewline; Write-Host ' - Run to enable autocompletion' -ForegroundColor Gray
+        Write-Host '  ray login' -ForegroundColor Cyan -NoNewline; Write-Host '      - Authenticate with Ray Secrets' -ForegroundColor Gray
+        Write-Host '  ray --help' -ForegroundColor Cyan -NoNewline; Write-Host '     - View all available commands' -ForegroundColor Gray
         Write-Host ''
         Write-RayHint 'VS Code / Cursor: Ray works in this terminal now. Open a new terminal tab for other tabs.'
         Write-Host ''
