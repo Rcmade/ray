@@ -134,7 +134,7 @@ ray run -- npm run dev
 
 Ray CLI is engineered with security and developer hygiene as first-class constraints:
 
-- **Zero-Disk Process Injection**: `ray run -- <command>` injects environment variables directly into the child process memory tree using POSIX `execve` semantics. Zero plaintext credentials touch disk or logs.
+- **Runtime Process Injection**: `ray run -- <command>` injects decrypted environment variables directly into the child process environment (`envp`) without creating routine `.env` files on disk (explicit `--mount`, `--offline`, or `ray pull` flags handle disk workflows when needed).
 - **Encrypted Cache at Rest**: Local cache files are encrypted with **AES-256-GCM** using machine-unique cryptographic keys and saved with strict POSIX `0o600` permissions (owner read/write only).
 - **Path Traversal Protection**: All scope references and mount paths are strictly validated against directory traversal attacks (`../`).
 - **Zero Binary Telemetry**: Compiled standalone binaries contain zero proprietary analytics or telemetry trackers.
